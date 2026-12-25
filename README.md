@@ -2,7 +2,8 @@
 
 3D ボクシング。∞の字に体を揺らして相手のパンチをかわす。パンチは自動(相手にスキができたら入る)。three.js r128(CDN)、ビルドなし。
 
-- 公開: https://ma-ookami.github.io/yoke-boxer/ (GitHub Pages、repo ma-ookami/yoke-boxer、main / root)。挑戦状リンクと X の url はこの URL で動く
+- 公開: https://yoke-boxer.yoke-boxer.workers.dev/ (Cloudflare Workers の静的配信、アカウント「ゲーム」、名前 yoke-boxer)。挑戦状リンクと X の url はこの URL で動く
+- git: ma-ookami/yoke-boxer(Private、ソース置き場。push しても公開はされない)
 
 ## ファイル構成
 | ファイル | 中身 |
@@ -22,7 +23,7 @@
 
 - モジュールではなく普通の `<script>` を順に読む。トップレベルの関数・定数は全ファイル共通(グローバル)。読み込み時に即実行するコードは、それより前のファイルの定義しか使えないので、新しい初期化処理は main.js か該当ファイルの末尾に置く
 - 構文チェック: `for f in js/*.js; do node --check $f; done`
-- 公開は main に push するだけ(1〜2分で反映)。キャッシュが残るときはスーパーリロード
+- 公開: `sh tools/deploy.sh`(構文チェック → index.html/css/js だけを dist/ にコピー → wrangler deploy)。README・tools は公開されない。wrangler は `npx wrangler login` 済みが前提
 
 - タイトル画面: ロゴが∞に揺れ、3秒ごとにグローブが飛んできて文字が順によける(titleSwing)。キャッチコピーはランダム(TAGS)、挑戦者カードが5.2秒ごとに6人を巡回し、相手が煽る(titleChal)
 - 敵HP: 120 + lv×20。カウンター28、ラッシュ1発4
