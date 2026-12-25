@@ -120,7 +120,7 @@ function frame(now) {
   updatePunch(rdt * Math.max(S.ts, 0.5));
   if (S.koTimer > 0) {
     S.koTimer -= rdt;
-    if (S.koTimer <= 0 && S.mode === 'play' && S.gm === 'tour') tourWin();
+    if (S.koTimer <= 0 && S.mode === 'play' && S.gm === 'tour') { if (S.tourIdx >= ROSTER.length - 1) tourWin(); else tourNext(); }
     else if (S.koTimer <= 0 && S.mode === 'play') {
       S.lv++; S.hp = Math.min(100, S.hp + 30); spawnEnemy(S.lv);
       announce('Round ' + (S.lv <= 10 ? NUMW[S.lv] : S.lv) + '. Fight!', true);

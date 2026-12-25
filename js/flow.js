@@ -43,7 +43,7 @@ const TITLES = [ // [称号, ひとこと, 条件]
 function calcTitle() { return TITLES.findIndex(t => t[2]()); }
 function cardInfo() {
   const t = TITLES[calcTitle()];
-  const main = S.gm === 'daily' || S.gm === 'chal' ? S.score + '点' : S.gm === 'tour' ? (S.tourWon ? E.name + 'に勝利' : E.name + 'に敗北') : S.maxCombo + '連続回避';
+  const main = S.gm === 'daily' || S.gm === 'chal' ? S.score + '点' : S.gm === 'tour' ? (S.tourWon ? '優勝!!' : tourRound(S.tourIdx) + '敗退') : S.maxCombo + '連続回避';
   return { title: t[0], sub: t[1], main, stats: 'JUST ' + S.justs + ' / KO ' + S.ko + ' / 最大' + S.maxCombo + '連' };
 }
 // 挑戦状リンク: ?ch=シード-ルール番号-点数-称号番号(36進)
@@ -61,33 +61,28 @@ const RAND0 = Math.random;
 function setRandom(fn) { Math.random = fn || RAND0; } // デイリーは日付シードで全員同じ並びから始まる
 function dailyRule() { return RULES[strHash(todayStr()) % RULES.length]; }
 function dailyStore() { try { const d = JSON.parse(localStorage.getItem(DAILY_KEY) || '{}'); return d.date === todayStr() ? d : { date: todayStr(), best: 0, tries: 0 }; } catch (e) { return { date: todayStr(), best: 0, tries: 0 }; } }
-function tourStars() { try { const a = JSON.parse(localStorage.getItem(TOUR_KEY) || '[]'); return ROSTER.map((_, i) => a[i] || 0); } catch (e) { return ROSTER.map(() => 0); } }
-function tourUnlocked(i, st) { if (i === 0) return true; if (st[i - 1] <= 0) return false; if (i === ROSTER.length - 1) return st.slice(0, -1).reduce((a, b) => a + b, 0) >= 12; return true; }
+// トーナメントの記録: best=最高到達(何回戦まで行ったか)、champ=優勝回数
+function tourRec() { try { const a = JSON.parse(localStorage.getItem(TOUR_KEY) || '{}'); return Array.isArray(a) ? { best: a.filter(x => x > 0).length, champ: a[ROSTER.length - 1] ? 1 : 0 } : { best: a.best || 0, champ: a.champ || 0 }; } catch (e) { return { best: 0, champ: 0 }; } }
+function tourSave(champ) { const r = tourRec(); S.tourNew = S.tourIdx + 1 > r.best; r.best = Math.max(r.best, S.tourIdx + 1); if (champ) r.champ++; localStorage.setItem(TOUR_KEY, JSON.stringify(r)); }
+function tourRound(i) { return i === ROSTER.length - 1 ? 'FINAL' : (i + 1) + '回戦'; }
 function showTitle() {
   setRandom(null); S.mode = 'title'; S.gm = 'endless'; S.rule = null; hideBubble();
-  ['#over', '#tour'].forEach(q => $(q).classList.add('hide')); $('#title').classList.remove('hide');
+  $('#over').classList.add('hide'); $('#title').classList.remove('hide');
   $('#hud').style.opacity = 0; $('#rhythm').style.opacity = 0; comboEl.style.opacity = 0;
   titleIdx = 0; titleChal(); dailyInfo(); showBest();
 }
 function dailyInfo() { const r = dailyRule(), d = dailyStore(); $('#dailyInfo').textContent = '今日のルール「' + r.name + '」' + (d.best ? ' / ベスト ' + d.best + '点' : ''); }
-function showTour() {
-  setRandom(null); S.mode = 'title'; hideBubble();
-  ['#over', '#title'].forEach(q => $(q).classList.add('hide')); $('#tour').classList.remove('hide');
-  $('#hud').style.opacity = 0; $('#rhythm').style.opacity = 0; comboEl.style.opacity = 0;
-  const st = tourStars(), total = st.reduce((a, b) => a + b, 0);
-  $('#tourStars').textContent = '★ ' + total + ' / ' + (ROSTER.length * 3) + (st[ROSTER.length - 1] ? '  — 優勝済み!' : '');
-  $('#tourList').innerHTML = ROSTER.map((r, i) => {
-    const ok = tourUnlocked(i, st), boss = i === ROSTER.length - 1;
-    const lockMsg = boss ? '★12以上で挑戦できる' : '前の相手に勝つと挑戦できる';
-    return '<button class="tc' + (ok ? '' : ' lock') + (boss ? ' boss' : '') + '" data-i="' + i + '"><span class="no">' + (boss ? '♛' : i + 1) + '</span><span><div class="n">' + (ok ? r.name : '???') + '</div><div class="q">' + (ok ? QUIRK[i].note : lockMsg) + '</div></span><span class="s">' + '★'.repeat(st[i]) + '☆'.repeat(3 - st[i]) + '</span></button>';
-  }).join('');
-  [...document.querySelectorAll('#tourList .tc')].forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; if (tourUnlocked(i, tourStars())) startGame('tour', i); }));
+// 勝ったら自動で次の相手へ(ストーリー的に勝ち抜く)。体力は試合ごとに全快
+function tourNext() {
+  S.tourIdx++; S.lv = S.tourIdx + 1; S.hp = 100; spawnEnemy(S.lv);
+  const fin = S.tourIdx === ROSTER.length - 1;
+  announce(fin ? 'Final match. Fight!' : 'Round ' + NUMW[S.tourIdx + 1] + '. Fight!', true);
+  popup(tourRound(S.tourIdx) + ' VS ' + E.name, 'mid milestone'); setTimeout(() => { if (S.mode === 'play') { popup('FIGHT!', 'big counter'); say('taunt'); } }, 900);
+  if (fin) sfx.cheer();
 }
 function tourWin() {
-  const stars = S.hp >= 80 ? 3 : S.hp >= 40 ? 2 : 1, st = tourStars(), i = S.tourIdx;
-  S.tourNew = stars > st[i]; st[i] = Math.max(st[i], stars); localStorage.setItem(TOUR_KEY, JSON.stringify(st));
-  S.tourStarsGot = stars; S.tourWon = true; S.mode = 'over'; setRandom(null);
-  if (i === ROSTER.length - 1) { announce('New champion!', true); sfx.cheer(); }
+  tourSave(true); S.tourWon = true; S.mode = 'over'; setRandom(null);
+  announce('New champion!', true); sfx.cheer();
   showResult();
 }
 function dailyEnd() {
@@ -103,7 +98,6 @@ function startGame(gm, idx) {
   Object.assign(S, { tiredN: 0, rushN: 0, megaDodge: 0 });
   S.seed = gm === 'daily' ? strHash('yoke' + todayStr()) : gm === 'chal' ? CHAL.seed : 0;
   setRandom(S.seed ? mulberry(S.seed) : null);
-  $('#tour').classList.add('hide');
   hideBubble(); $('#chal').classList.remove('in'); S.replayAt = 0; if (S.replay) endReplay();
   initAudio();
   $('#rhythm').classList.remove('rush');
@@ -115,9 +109,10 @@ function startGame(gm, idx) {
   $('#title').classList.add('hide'); $('#over').classList.add('hide');
   $('#hud').style.opacity = 1; $('#rhythm').style.opacity = 1;
   recStart(); announce(gm === 'tour' && S.tourIdx === ROSTER.length - 1 ? 'Final match. Fight!' : 'Round one. Fight!', true);
-  popup(gm === 'tour' ? 'VS ' + E.name : gm === 'daily' ? '今日のルール「' + S.rule.name + '」' : gm === 'chal' ? '挑戦状! ' + CHAL.score + '点を超えろ' : 'ROUND 1', 'mid milestone'); setTimeout(() => S.mode === 'play' && popup('FIGHT!', 'big counter'), 700);
+  popup(gm === 'tour' ? '1回戦 VS ' + E.name : gm === 'daily' ? '今日のルール「' + S.rule.name + '」' : gm === 'chal' ? '挑戦状! ' + CHAL.score + '点を超えろ' : 'ROUND 1', 'mid milestone'); setTimeout(() => S.mode === 'play' && popup('FIGHT!', 'big counter'), 700);
 }
 function gameOver() {
+  if (S.gm === 'tour') tourSave(false);
   if (S.gm === 'daily') { S.dailyT = 0; dailySave(); } else if (S.gm === 'chal') { S.dailyT = 0; setRandom(null); }
   announce(pick(['Down!', 'He is down!', 'Game over!']), true);
   if (S.rush > 0) endRush();
@@ -131,23 +126,19 @@ function showResult() {
   S.titleIdx = calcTitle(); REC.card = cardInfo();
   recFinish();
   const gm = S.gm, ttl = $('#overTitle');
-  $('#nextBtn').classList.add('hide'); $('#retryBtn').classList.remove('hide');
-  $('#menuBtn').textContent = gm === 'tour' ? 'トーナメント表' : 'タイトルへ';
+  $('#retryBtn').classList.remove('hide');
+  $('#menuBtn').textContent = 'タイトルへ';
   ttl.style.color = ''; ttl.textContent = 'DOWN...';
   if (gm === 'tour') {
-    const i = S.tourIdx, boss = i === ROSTER.length - 1;
+    const i = S.tourIdx, r = tourRec();
     if (S.tourWon) {
-      ttl.textContent = boss ? '優勝!!' : 'WIN!';
-      const st = tourStars(), nx = i + 1;
-      if (nx < ROSTER.length && tourUnlocked(nx, st)) $('#nextBtn').classList.remove('hide');
-      $('#resBox').innerHTML = '<div class="stars">' + '★'.repeat(S.tourStarsGot) + '☆'.repeat(3 - S.tourStarsGot) + '</div>' + (S.tourNew ? '<div class="new">NEW!</div>' : '') +
-        '<div class="k">' + E.name + ' に勝利 / 残り体力 ' + Math.max(0, Math.round(S.hp)) + ' / 被弾 ' + S.hits + '</div>' +
-        '<div class="k">★3: 体力80以上 ★2: 40以上</div>' + (nx === ROSTER.length - 1 && !tourUnlocked(nx, st) ? '<div class="k">最終ボスは★12以上で挑戦できる</div>' : '');
-      $('#retryBtn').textContent = 'もう一度(★を狙う)';
+      ttl.textContent = '優勝!!';
+      $('#resBox').innerHTML = '<div class="big">全' + ROSTER.length + '人抜き</div><div class="k">最後の相手 ' + E.name + ' / 残り体力 ' + Math.max(0, Math.round(S.hp)) + ' / 被弾 ' + S.hits + '</div><div class="k">優勝 ' + r.champ + '回目</div>';
     } else {
-      $('#resBox').innerHTML = '<div class="k">' + E.name + ' に負けた…</div><div class="k">' + QUIRK[i].note + '</div>';
-      $('#retryBtn').textContent = '再挑戦';
+      $('#resBox').innerHTML = '<div class="big">' + tourRound(i) + '敗退</div>' + (S.tourNew ? '<div class="new">最高記録!</div>' : '') +
+        '<div class="k">' + E.name + ' に負けた… ' + QUIRK[i].note + '</div><div class="k">最高 ' + (r.best >= ROSTER.length ? 'FINAL' : r.best + '回戦') + (r.champ ? ' / 優勝 ' + r.champ + '回' : '') + '</div>';
     }
+    $('#retryBtn').textContent = '1回戦から';
     resShow();
     return;
   }
@@ -183,11 +174,9 @@ function resShow() {
   $('#over').classList.remove('hide'); $('#hud').style.opacity = 0; $('#rhythm').style.opacity = 0; comboEl.style.opacity = 0;
 }
 $('#startBtn').addEventListener('click', startGame);
-$('#retryBtn').addEventListener('click', () => startGame(S.gm, S.tourIdx));
-$('#nextBtn').addEventListener('click', () => startGame('tour', S.tourIdx + 1));
-$('#menuBtn').addEventListener('click', () => S.gm === 'tour' ? showTour() : showTitle());
-$('#tourBtn').addEventListener('click', () => { initAudio(); showTour(); });
-$('#tourBack').addEventListener('click', showTitle);
+$('#retryBtn').addEventListener('click', () => startGame(S.gm, 0));
+$('#menuBtn').addEventListener('click', showTitle);
+$('#tourBtn').addEventListener('click', () => startGame('tour', 0));
 $('#dailyBtn').addEventListener('click', () => startGame('daily'));
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 $('#chalBtn').addEventListener('click', () => {
@@ -213,7 +202,7 @@ $('#hlShare').addEventListener('click', () => {
 function shareText() {
   const tt = S.titleIdx >= 0 ? '【称号「' + TITLES[S.titleIdx][0] + '」】' : '';
   return tt + (S.gm === 'chal' ? `ヨケボクサーの挑戦状(目標${CHAL.score}点)に ${S.score}点で${S.score > CHAL.score ? '勝った!' : '負けた…'}` : '') + (S.gm === 'chal' ? '' : S.gm === 'daily' ? `ヨケボクサー デイリー ${todayStr()}「${S.rule.name}」で ${S.score}点! 最大${S.maxCombo}連続回避・JUST${S.justs}・${S.ko}KO`
-    : S.gm === 'tour' ? `ヨケボクサー トーナメント ${S.tourWon ? E.name + 'に勝利' : E.name + 'に挑戦中'} ★${tourStars().reduce((a, b) => a + b, 0)}/${ROSTER.length * 3}`
+    : S.gm === 'tour' ? `ヨケボクサー トーナメント ${S.tourWon ? '優勝!! 全' + ROSTER.length + '人抜き' : tourRound(S.tourIdx) + 'で' + E.name + 'に敗退'}`
     : `ヨケボクサーで ${S.maxCombo}連続回避・${S.ko}KO! ∞を描いてパンチをかわせ`);
 }
 function shareUrl() { return /^https?:/.test(location.href) ? location.href.split('#')[0].split('?')[0] : ''; }
