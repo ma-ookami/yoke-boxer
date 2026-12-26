@@ -9,6 +9,7 @@
 | ファイル | 中身 |
 |---|---|
 | index.html | HTML(画面要素)だけ。CSS と JS を読み込む |
+| favicon.svg / apple-touch-icon.png | タブのアイコン(赤グローブ+∞)/ ホーム画面用 180px(SVG から puppeteer で書き出し) |
 | css/style.css | 全スタイル |
 | js/core.js | 共通ヘルパー($, clamp, rand…)、レンダラー・シーン・リング・ロープ |
 | js/fighters.js | ファイターのモデル(makeFighter)・ポーズ(poseFighter)・顔、ROSTER(敵の顔ぶれ) |
@@ -23,7 +24,7 @@
 
 - モジュールではなく普通の `<script>` を順に読む。トップレベルの関数・定数は全ファイル共通(グローバル)。読み込み時に即実行するコードは、それより前のファイルの定義しか使えないので、新しい初期化処理は main.js か該当ファイルの末尾に置く
 - 構文チェック: `for f in js/*.js; do node --check $f; done`
-- 公開: `sh tools/deploy.sh`(構文チェック → index.html/css/js だけを dist/ にコピー → wrangler pages deploy)。README・tools は公開されない。wrangler は `npx wrangler login` 済みが前提
+- 公開: `sh tools/deploy.sh`(構文チェック → index.html・アイコン・css・js だけを dist/ にコピー → wrangler pages deploy)。README・tools は公開されない。wrangler は `npx wrangler login` 済みが前提
 
 - タイトル画面: ロゴが∞に揺れ、3秒ごとにグローブが飛んできて文字が順によける(titleSwing)。キャッチコピーはランダム(TAGS)、挑戦者カードが5.2秒ごとに6人を巡回し、相手が煽る(titleChal)
 - 敵HP: 120 + lv×20。カウンター28、ラッシュ1発4
