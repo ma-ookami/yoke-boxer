@@ -27,7 +27,7 @@
 - 構文チェック: `for f in js/*.js; do node --check $f; done`
 - 公開: `sh tools/deploy.sh`(構文チェック → index.html・アイコン・og.png・css・js だけを dist/ にコピー → wrangler pages deploy)。README・tools は公開されない。wrangler は `npx wrangler login` 済みが前提
 
-- タイトル画面: ロゴが∞に揺れ、3秒ごとにグローブが飛んできて文字が順によける(titleSwing)。キャッチコピーはランダム(TAGS)、挑戦者カードが5.2秒ごとに6人を巡回し、相手が煽る(titleChal)
+- タイトル画面: ロゴの後ろに斜め6°の ∞(#logo .inf の SVG、ジェローノのレムニスケート、白い光が線を回る)。ロゴが∞に揺れ、3秒ごとにグローブが飛んできて文字が順によける(titleSwing)。キャッチコピーはランダム(TAGS)、挑戦者カードが5.2秒ごとに6人を巡回し、相手が煽る(titleChal)
 - 敵HP: 120 + lv×20。カウンター28、ラッシュ1発4
 ## 操作
 - PC: マウス位置=頭の位置。キーは矢印/WASD。パンチは自動(入力なし)

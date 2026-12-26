@@ -70,7 +70,13 @@ canvas{display:block}
 #title{justify-content:space-between;padding:7vh 0 4vh;background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,0) 32%,rgba(0,0,0,0) 52%,rgba(0,0,0,.85))}
 #title .tTop{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
 #logo{animation:inf8 3.2s ease-in-out infinite}
-#logo{background:none!important}
+#logo{background:none!important;position:relative;margin:.32em 0 .22em}
+#logo .inf{position:absolute;left:50%;top:50%;width:68%;transform:translate(-50%,-50%) rotate(-6deg);z-index:-1;overflow:visible;pointer-events:none}
+#logo .inf path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#logo .inf .o{stroke:#000;stroke-width:17}
+#logo .inf .m{stroke:url(#infg);stroke-width:10}
+#logo .inf .r{stroke:#fff;stroke-width:3.5;stroke-dasharray:14 86;animation:infrun 2.4s linear infinite;opacity:.9}
+@keyframes infrun{to{stroke-dashoffset:-100}}
 #logo i{display:inline-block;font-style:italic;color:#bff9ff;-webkit-text-fill-color:#bff9ff;-webkit-text-stroke:3px #bff9ff;text-shadow:-4px -4px 0 #000,4px -4px 0 #000,-4px 4px 0 #000,4px 4px 0 #000,0 -5px 0 #000,0 5px 0 #000,-5px 0 0 #000,5px 0 0 #000,0 9px 0 #000}
 #logo i.y{color:#ffe14a;-webkit-text-fill-color:#ffe14a;-webkit-text-stroke:3px #ffe14a}
 #logo.swing i{animation:duck .5s cubic-bezier(.3,1.6,.5,1) both}

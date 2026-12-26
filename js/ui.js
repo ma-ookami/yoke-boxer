@@ -81,7 +81,7 @@ let titleIdx = 0;
 function titleSwing() {
   if (S.mode !== 'title') return;
   const lg = $('#logo'), gv = $('#glv'), sk = $('#suka');
-  [...lg.children].forEach((c, i) => { c.style.animationDelay = ((lg.children.length - 1 - i) * 0.055) + 's'; });
+  const ch = [...lg.querySelectorAll('i')]; ch.forEach((c, i) => { c.style.animationDelay = ((ch.length - 1 - i) * 0.055) + 's'; });
   [lg, gv, sk].forEach(el => { el.classList.remove('swing', 'go'); void el.offsetWidth; });
   lg.classList.add('swing'); gv.classList.add('go'); setTimeout(() => sk.classList.add('go'), 250);
   if (AC) sfx.whoosh();
