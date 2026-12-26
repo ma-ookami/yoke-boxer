@@ -150,3 +150,6 @@ const crowd = (function () {
   };
 })();
 
+
+// 振動(対応端末のみ。iOS Safari は navigator.vibrate が無いので何もしない)
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }

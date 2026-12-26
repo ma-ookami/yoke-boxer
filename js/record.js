@@ -64,7 +64,7 @@ function recFrame() {
   const g = REC.ctx, W = RV_W, H2 = RV_H, L = recLayout(), k = L.k, gw = innerWidth * k, gh = innerHeight * k;
   const bg = g.createLinearGradient(0, 0, 0, H2); bg.addColorStop(0, '#0b1030'); bg.addColorStop(0.5, '#05060c'); bg.addColorStop(1, '#1a0820');
   g.fillStyle = bg; g.fillRect(0, 0, W, H2);
-  g.drawImage(renderer.domElement, L.ox, L.oy, gw, gh); g.drawImage(fx, L.ox, L.oy, gw, gh);
+  g.filter = S.zone ? 'saturate(.25) contrast(1.2) brightness(.9)' : 'none'; g.drawImage(renderer.domElement, L.ox, L.oy, gw, gh); g.filter = 'none'; g.drawImage(fx, L.ox, L.oy, gw, gh);
   const tint = (col, a) => { g.fillStyle = col.replace('A', a); g.fillRect(L.ox, L.oy, gw, gh); };
   const sl = +$('#slow').style.opacity; if (sl > 0.05) tint('rgba(30,80,170,A)', sl * 0.3);
   const rd = +$('#red').style.opacity; if (rd > 0.05) tint('rgba(255,0,30,A)', rd * 0.3);

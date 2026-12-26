@@ -36,6 +36,7 @@
   <div id="ko">KO 0</div>
   <div class="bar" id="ebar"><div class="nm">-</div><div class="bg"><div class="fg"></div></div></div>
 </div>
+<div id="zoneTag">ZONE</div>
 <div id="combo"><div class="n">0</div><div class="l">連続回避</div></div>
 <div id="rhythm"><div class="t">∞ RHYTHM</div><div class="bg"><div class="fg"></div></div></div>
 <div id="tele"></div>
@@ -62,12 +63,15 @@
 </div>
 
 <div id="over" class="panel hide">
-  <div class="logo" id="overTitle" style="font-size:min(14vw,80px)">DOWN...</div>
-  <div class="res" id="resBox"></div>
-  <button class="btn" id="retryBtn">もう一回</button>
-  <button class="btn sec" id="menuBtn">タイトルへ</button>
-  <div class="shr"><button class="btn xbtn" id="xBtn"><b>𝕏</b> でポスト</button><button class="btn mode2 hide" id="chalBtn">挑戦状をつくる</button><button class="btn sec" id="shareBtn">その他でシェア</button></div>
-  <div id="hl" class="hide"><div class="hlt" id="hlTitle">ハイライト</div><video id="hlv" playsinline loop controls></video><div><button class="btn sec" id="hlShare">動画でシェア</button> <button class="btn sec" id="hlSave">動画を保存</button></div></div>
+ <div class="ovWrap">
+  <div class="ovMain rcard">
+   <div class="logo" id="overTitle">DOWN...</div>
+   <div id="resBox"></div>
+   <div class="rbtns"><button class="btn" id="retryBtn">もう一回</button><button class="btn sec" id="menuBtn">タイトルへ</button></div>
+   <div class="shr"><button class="btn xbtn" id="xBtn"><b>𝕏</b> ポスト</button><button class="btn mode2 hide" id="chalBtn">挑戦状</button><button class="btn sec" id="shareBtn">シェア</button></div>
+  </div>
+  <div id="hl" class="rcard hide"><div class="hlt" id="hlTitle">ハイライト</div><video id="hlv" playsinline loop controls></video><div class="hlc"><button class="btn sec" id="hlShare">動画でシェア</button><button class="btn sec" id="hlSave">保存</button></div></div>
+ </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>

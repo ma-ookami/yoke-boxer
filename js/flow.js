@@ -66,7 +66,7 @@ function tourRec() { try { const a = JSON.parse(localStorage.getItem(TOUR_KEY) |
 function tourSave(champ) { const r = tourRec(); S.tourNew = S.tourIdx + 1 > r.best; r.best = Math.max(r.best, S.tourIdx + 1); if (champ) r.champ++; localStorage.setItem(TOUR_KEY, JSON.stringify(r)); }
 function tourRound(i) { return i === ROSTER.length - 1 ? 'FINAL' : (i + 1) + '回戦'; }
 function showTitle() {
-  setRandom(null); S.mode = 'title'; S.gm = 'endless'; S.rule = null; hideBubble();
+  setRandom(null); zoneOff(true); S.mode = 'title'; S.gm = 'endless'; S.rule = null; hideBubble();
   $('#over').classList.add('hide'); $('#title').classList.remove('hide');
   $('#hud').style.opacity = 0; $('#rhythm').style.opacity = 0; comboEl.style.opacity = 0;
   titleIdx = 0; titleChal(); dailyInfo(); showBest();
@@ -81,13 +81,13 @@ function tourNext() {
   if (fin) sfx.cheer();
 }
 function tourWin() {
-  tourSave(true); S.tourWon = true; S.mode = 'over'; setRandom(null);
+  zoneOff(true); tourSave(true); S.tourWon = true; S.mode = 'over'; setRandom(null);
   announce('New champion!', true); sfx.cheer();
   showResult();
 }
 function dailyEnd() {
   if (S.mode !== 'play') return;
-  S.mode = 'over'; E.queue = []; if (S.gm === 'daily') dailySave(); else setRandom(null);
+  zoneOff(true); S.mode = 'over'; E.queue = []; if (S.gm === 'daily') dailySave(); else setRandom(null);
   announce('Time!', true); popup('TIME UP!', 'big counter'); S.overTimer = 1.4;
 }
 function dailySave() { setRandom(null); const d = dailyStore(); d.tries++; S.dailyNew = S.score > d.best; d.best = Math.max(d.best, S.score); localStorage.setItem(DAILY_KEY, JSON.stringify(d)); }
@@ -95,7 +95,7 @@ function addScore(n) { if ((S.gm === 'daily' || S.gm === 'chal') && S.mode === '
 function startGame(gm, idx) {
   if (typeof gm !== 'string') gm = 'endless';
   S.gm = gm; S.tourIdx = idx | 0; S.tourWon = false; S.rule = gm === 'daily' ? dailyRule() : gm === 'chal' ? RULES[CHAL.r % RULES.length] : null; S.score = 0; S.hits = 0;
-  Object.assign(S, { tiredN: 0, rushN: 0, megaDodge: 0 });
+  Object.assign(S, { tiredN: 0, rushN: 0, megaDodge: 0, zoneN: 0 }); zoneOff(true);
   S.seed = gm === 'daily' ? strHash('yoke' + todayStr()) : gm === 'chal' ? CHAL.seed : 0;
   setRandom(S.seed ? mulberry(S.seed) : null);
   hideBubble(); $('#chal').classList.remove('in'); S.replayAt = 0; if (S.replay) endReplay();
@@ -116,60 +116,57 @@ function gameOver() {
   if (S.gm === 'daily') { S.dailyT = 0; dailySave(); } else if (S.gm === 'chal') { S.dailyT = 0; setRandom(null); }
   announce(pick(['Down!', 'He is down!', 'Game over!']), true);
   if (S.rush > 0) endRush();
+  zoneOff(true);
   S.mode = 'over'; S.hp = 0; S.slowT = 1.2; S.overTimer = 1.8; E.queue = [];
   const nb = { combo: Math.max(best.combo, S.maxCombo), ko: Math.max(best.ko, S.ko) };
   S.newBest = S.maxCombo > best.combo;
   best = nb; localStorage.setItem(BEST_KEY, JSON.stringify(best));
   setRandom(null);
 }
+// 結果カードの中身(モード・称号・主役の数字・成績タイル・補足)
+function resRender(o) {
+  const t = TITLES[S.titleIdx];
+  $('#resBox').innerHTML =
+    '<div class="rtop"><span class="rmode">' + o.mode + '</span><span>' + (o.date || '') + '</span></div>' +
+    '<div class="rttl"><small>称号</small><b>「' + t[0] + '」</b><i>' + t[1] + '</i></div>' +
+    '<div class="rhero"><small>' + o.label + '</small><b>' + o.hero + (o.unit ? '<u>' + o.unit + '</u>' : '') + '</b>' + (o.isNew ? '<em class="rnew">' + o.isNew + '</em>' : '') + '</div>' +
+    (o.note ? '<div class="rnote">' + o.note + '</div>' : '') +
+    '<div class="rstats">' + o.stats.map(s => '<div><small>' + s[0] + '</small><b>' + s[1] + (s[2] ? '<u>' + s[2] + '</u>' : '') + '</b></div>').join('') + '</div>' +
+    (o.foot ? '<div class="rfoot">' + o.foot + '</div>' : '');
+}
 function showResult() {
   S.titleIdx = calcTitle(); REC.card = cardInfo();
   recFinish();
   const gm = S.gm, ttl = $('#overTitle');
-  $('#retryBtn').classList.remove('hide');
-  $('#menuBtn').textContent = 'タイトルへ';
-  ttl.style.color = ''; ttl.textContent = 'DOWN...';
+  $('#retryBtn').classList.remove('hide'); $('#menuBtn').textContent = 'タイトルへ'; ttl.style.color = '';
+  const base = [['回避', S.maxCombo, '連'], ['JUST', S.justs], ['KO', S.ko]];
   if (gm === 'tour') {
     const i = S.tourIdx, r = tourRec();
     if (S.tourWon) {
       ttl.textContent = '優勝!!';
-      $('#resBox').innerHTML = '<div class="big">全' + ROSTER.length + '人抜き</div><div class="k">最後の相手 ' + E.name + ' / 残り体力 ' + Math.max(0, Math.round(S.hp)) + ' / 被弾 ' + S.hits + '</div><div class="k">優勝 ' + r.champ + '回目</div>';
+      resRender({ mode: 'TOURNAMENT', label: 'CHAMPION', hero: '全' + ROSTER.length + '人抜き', note: '最後の相手 ' + E.name, stats: [['残り体力', Math.max(0, Math.round(S.hp))], ['被弾', S.hits], ['JUST', S.justs]], foot: '優勝 ' + r.champ + '回目' });
     } else {
-      $('#resBox').innerHTML = '<div class="big">' + tourRound(i) + '敗退</div>' + (S.tourNew ? '<div class="new">最高記録!</div>' : '') +
-        '<div class="k">' + E.name + ' に負けた… ' + QUIRK[i].note + '</div><div class="k">最高 ' + (r.best >= ROSTER.length ? 'FINAL' : r.best + '回戦') + (r.champ ? ' / 優勝 ' + r.champ + '回' : '') + '</div>';
+      ttl.textContent = 'DOWN...';
+      resRender({ mode: 'TOURNAMENT', label: '結果', hero: tourRound(i), unit: '敗退', isNew: S.tourNew ? '最高記録!' : '', note: E.name + ' に負けた… ' + QUIRK[i].note, stats: [['回避', S.maxCombo, '連'], ['JUST', S.justs], ['被弾', S.hits]], foot: '最高 ' + (r.best >= ROSTER.length ? 'FINAL' : r.best + '回戦') + (r.champ ? ' / 優勝 ' + r.champ + '回' : '') });
     }
     $('#retryBtn').textContent = '1回戦から';
-    resShow();
-    return;
-  }
-  if (gm === 'chal') {
+  } else if (gm === 'chal') {
     const win = S.score > CHAL.score; ttl.textContent = win ? '挑戦成功!!' : '挑戦失敗…';
-    $('#resBox').innerHTML = '<div class="k">挑戦状 ルール「' + S.rule.name + '」 目標 ' + CHAL.score + '点' + (CHAL.t >= 0 ? '(相手の称号「' + TITLES[CHAL.t % TITLES.length][0] + '」)' : '') + '</div><div class="big">' + S.score + '<span style="font-size:22px">点</span></div>' +
-      '<div class="k">' + (win ? '目標を ' + (S.score - CHAL.score) + '点上回った!' : 'あと ' + (CHAL.score - S.score + 1) + '点…') + '</div>' +
-      '<div><span class="k">回避</span>' + S.maxCombo + '連 <span class="k" style="margin-left:12px">JUST</span>' + S.justs + ' <span class="k" style="margin-left:12px">KO</span>' + S.ko + '</div>';
+    resRender({ mode: '挑戦状 · ' + S.rule.name, date: '目標 ' + CHAL.score + '点', label: 'SCORE', hero: S.score, unit: '点', isNew: win ? 'WIN!' : '', note: win ? '目標を ' + (S.score - CHAL.score) + '点上回った!' : 'あと ' + (CHAL.score - S.score + 1) + '点…', stats: base, foot: CHAL.t >= 0 ? '相手の称号「' + TITLES[CHAL.t % TITLES.length][0] + '」' : '' });
     $('#retryBtn').textContent = 'もう一回挑戦';
-    resShow();
-    return;
-  }
-  if (gm === 'daily') {
-    const d = dailyStore();
-    ttl.textContent = 'TIME UP!';
-    $('#resBox').innerHTML = '<div class="k">デイリー ' + todayStr() + ' ルール「' + S.rule.name + '」</div><div class="big">' + S.score + '<span style="font-size:22px">点</span></div>' + (S.dailyNew ? '<div class="new">今日のベスト更新!</div>' : '') +
-      '<div><span class="k">回避</span>' + S.maxCombo + '連 <span class="k" style="margin-left:12px">JUST</span>' + S.justs + ' <span class="k" style="margin-left:12px">KO</span>' + S.ko + '</div><div class="k">今日のベスト ' + d.best + '点(' + d.tries + '回挑戦)</div>';
+  } else if (gm === 'daily') {
+    const d = dailyStore(); ttl.textContent = 'TIME UP!';
+    resRender({ mode: 'DAILY · ' + S.rule.name, date: todayStr(), label: 'SCORE', hero: S.score, unit: '点', isNew: S.dailyNew ? 'ベスト更新!' : '', stats: base, foot: '今日のベスト ' + d.best + '点(' + d.tries + '回挑戦)' });
     $('#retryBtn').textContent = 'もう一回';
-    resShow();
-    return;
+  } else {
+    ttl.textContent = 'DOWN...';
+    resRender({ mode: 'SURVIVAL', label: '最大連続回避', hero: S.maxCombo, unit: '連', isNew: S.newBest ? 'NEW RECORD!' : '', stats: [['KO', S.ko], ['JUST', S.justs], ['COUNTER', S.counters], ['∞', S.infs]], foot: 'ベスト ' + best.combo + '連続回避 / ' + best.ko + 'KO' });
+    $('#retryBtn').textContent = 'もう一回';
   }
-  $('#retryBtn').textContent = 'もう一回';
-  $('#resBox').innerHTML =
-    `<div class="k">最大連続回避</div><div class="big">${S.maxCombo}</div>${S.newBest ? '<div class="new">NEW RECORD!</div>' : ''}` +
-    `<div><span class="k">KO</span>${S.ko} <span class="k" style="margin-left:14px">JUST</span>${S.justs} <span class="k" style="margin-left:14px">COUNTER</span>${S.counters} <span class="k" style="margin-left:14px">∞</span>${S.infs}</div>` +
-    `<div class="k">ベスト ${best.combo}連続回避 / ${best.ko}KO</div>`;
+  ttl.classList.toggle('gold', /優勝|成功/.test(ttl.textContent));
   resShow();
 }
 function resShow() {
-  const t = TITLES[S.titleIdx];
-  $('#resBox').insertAdjacentHTML('afterbegin', '<div class="ttl"><small>今回の称号</small><b>「' + t[0] + '」</b><i>' + t[1] + '</i></div>');
   $('#chalBtn').classList.toggle('hide', !(S.gm === 'daily' || S.gm === 'chal'));
   $('#over').classList.remove('hide'); $('#hud').style.opacity = 0; $('#rhythm').style.opacity = 0; comboEl.style.opacity = 0;
 }

@@ -77,7 +77,7 @@ function resolveImpact() {
   else if (c.type === 'swing') clear = c.side ? (-SWING_X - H.x) : (H.x - SWING_X);
   else clear = Math.hypot(H.x - c.T.x, H.y - c.T.y) - R_HIT;
   if (S.mode !== 'play') return;
-  if (clear < 0) playerHit(c); else dodged(clear < ((S.rule && S.rule.justW) || 0.24), c);
+  if (clear < 0) playerHit(c); else { const jw = (S.rule && S.rule.justW) || 0.24; dodged(clear < jw, c, clear / jw); }
 }
 function playerHit(c) {
   S.hp -= Math.round(c.dmg * ((E.quirk && E.quirk.dmg) || 1) * ((S.rule && S.rule.dmg) || 1)); S.hits = (S.hits || 0) + 1; S.combo = 0; setCombo();
@@ -87,26 +87,42 @@ function playerHit(c) {
   if (c.type === 'mega') { S.shake = 0.8; S.hitStop = 0.2; popup('ドカーン!!', 'big'); }
   const dirx = c.type === 'hook' || c.type === 'mega' || c.type === 'swing' ? (c.side ? -1 : 1) : (H.x - (c.T ? c.T.x : 0)) || (Math.random() - 0.5);
   H.kx = clamp(dirx, -1, 1) * 0.5; H.ky = c.type === 'upper' ? 0.5 : -0.1; H.kz = 0.25;
-  sfx.hurt(); burst(EF.gp[c.side], 0xff4466, 14);
+  sfx.hurt(); burst(EF.gp[c.side], 0xff4466, 14); buzz(c.type === 'mega' ? 160 : 70); zoneOff();
   S.rhythm *= 0.5;
   if (S.hp <= 0) gameOver();
   hud();
 }
-function dodged(just, c) {
-  addScore(10 + Math.min(S.combo, 40) + (just ? 40 : 0));
+// ZONE: 20連続回避で突入。画面の色が抜けて敵の拳だけ光る、時間が少しゆっくり、回避の点2倍。被弾で解除
+const ZONE_N = 20;
+function zoneOn() {
+  S.zone = true; S.zoneN = (S.zoneN || 0) + 1; document.body.classList.add('zone');
+  popup('ZONE!!', 'big counter'); announce("He's in the zone!", true); recHighlight('JUST', 2);
+  tone(180, 1500, 0.55, 0.22, 'sawtooth'); tone(360, 3000, 0.5, 0.08, 'triangle', 0.05); sfx.cheer(); crowd.boost = 1;
+  S.flash = Math.max(S.flash, 0.8); S.slowT = Math.max(S.slowT, 0.5); buzz([40, 40, 40, 40, 120]);
+}
+function zoneOff(quiet) {
+  if (!S.zone) return; S.zone = false; document.body.classList.remove('zone');
+  if (!quiet) { popup('ZONE切れ…', 'mid'); tone(900, 140, 0.45, 0.18, 'sawtooth'); }
+}
+// cr = 余裕 / JUST幅(0=接触寸前、1=JUSTの境目)。近いほど線・揺れ・スロー・音が強くなる
+function dodged(just, c, cr) {
+  const g = clamp(1 - (cr == null ? 2 : cr) / 2.2, 0, 1);
+  addScore((10 + Math.min(S.combo, 40) + (just ? 40 : 0)) * (S.zone ? 2 : 1));
   S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo); setCombo();
+  if (!S.zone && S.combo >= ZONE_N && S.mode === 'play') zoneOn();
   // かわした手応え: 音程が上がるチャイム / 一瞬のスロー / 空振りでつんのめる / スカッ表示
-  sfx.dodge(S.combo); S.microT = 0.09; E.miss = 1; E.lastMiss = c.type;
-  { const a = toScreen(c.start), b = toScreen(c.end || EF.gp[c.side]), hd = toScreen(_hw); swishes.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, hx: hd.x, hy: hd.y, life: 0.35, just }); }
+  sfx.dodge(S.combo); S.microT = 0.09 + g * 0.08; E.miss = 1; if (g > 0.3) noise(0.1 + g * 0.12, 1400, 4200, 1.2, 0.06 + g * 0.26); E.lastMiss = c.type;
+  { const a = toScreen(c.start), b = toScreen(c.end || EF.gp[c.side]), hd = toScreen(_hw); swishes.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, hx: hd.x, hy: hd.y, life: 0.35, just, g }); }
   spawnGhost(0.22);
-  if (c.type === 'mega') { S.megaDodge = (S.megaDodge || 0) + 1; S.slowT = Math.max(S.slowT, 0.7); popup('大技スカし!!', 'big counter'); announce('What a dodge!', true); recHighlight('JUST', 2.5); crowd.boost = 1; sfx.cheer(); }
+  if (c.type === 'mega') { buzz([20, 30, 20, 30, 60]); S.megaDodge = (S.megaDodge || 0) + 1; S.slowT = Math.max(S.slowT, 0.7); popup('大技スカし!!', 'big counter'); announce('What a dodge!', true); recHighlight('JUST', 2.5); crowd.boost = 1; sfx.cheer(); }
   E.missStreak = (E.missStreak || 0) + 1; if (E.missStreak >= 4 && E.mood !== 'taunt' && Math.random() < 0.7) { E.mood = 'angry'; E.missStreak = 0; }
   if (!just) { const sp = toScreen(EF.gp[c.side]); popupAt(pick(['スカッ', 'ヒョイ', 'スッ']), 'dodge', clamp(sp.x, 60, innerWidth - 60), clamp(sp.y, 80, innerHeight - 80)); }
-  S.shake = Math.max(S.shake, 0.08);
+  S.shake = Math.max(S.shake, 0.08 + g * 0.2); if (!just && g > 0.45) buzz(12);
   crowd.boost = Math.min(1, crowd.boost + 0.15);
   if (just) {
     recHighlight('JUST', 1 + Math.min(S.combo, 30) * 0.03); if (Math.random() < 0.5) announce(pick(['Close!', 'Nice!', 'Whoa!', 'So close!']));
-    S.justs++; S.slowT = 0.35; S.counterT = 0.95; S.flash = Math.max(S.flash, 0.55); sfx.just(); popup('JUST!', 'mid just');
+    S.justs++; S.slowT = 0.28 + g * 0.3; S.counterT = 0.95; S.flash = Math.max(S.flash, 0.4 + g * 0.4); sfx.just();
+    if (cr < 0.3) { popup('紙一重!!', 'mid just'); burst(_hw, 0xffffff, 16); tone(5200, 5000, 0.2, 0.08, 'triangle'); buzz([20, 25, 45]); } else { popup('JUST!', 'mid just'); buzz(28); }
     crowd.boost = 1;
   }
   if ([10, 25, 50, 100, 200, 300, 500].includes(S.combo)) { announce(S.combo <= 10 ? NUMW[S.combo] + ' in a row!' : pick(['Unbelievable!', 'Untouchable!', 'Amazing!']), true); popup(S.combo + ' 連続回避!!', 'mid milestone'); sfx.cheer(); crowd.boost = 1; }

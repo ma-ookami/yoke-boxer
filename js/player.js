@@ -34,7 +34,7 @@ function doKO(side) {
   recHighlight('KO', 5, fancy ? 5.0 : 2.6); setTimeout(() => announce('Knockout!', true), 200);
   E.hp = 0; E.state = 'ko'; E.t = 0; E.queue = []; E.koDir = side ? -1 : 1; E.ropeHit = false; E.landed = false;
   addScore(500); S.ko++; S.slowT = 0.9; S.koTimer = 2.4; S.koCam = 2.8; S.flash = 1; S.lines = 1.2; S.hitStop = 0.18; S.shake = 0.6;
-  popup('K.O.!', 'ko'); sfx.big(); sfx.bell(); sfx.cheer(); crowd.boost = 1; hideBubble();
+  popup('K.O.!', 'ko'); buzz([80, 40, 160]); sfx.big(); sfx.bell(); sfx.cheer(); crowd.boost = 1; hideBubble();
 }
 // KO の吹っ飛び: 後ろへ飛んで回転 → ロープでたわむ → 跳ね返って顔から倒れる
 function koPose(t) {
@@ -57,7 +57,7 @@ function startRush() {
   S.rushN = (S.rushN || 0) + 1;
   S.rush = 3; S.rushHits = 0; E.queue = []; E.cur = null; E.mood = null; E.state = 'rushed'; E.t = 0; E.open = true;
   EF.gloveMat.emissive.setRGB(0, 0, 0); hideBubble();
-  S.flash = 0.6; S.lines = 1.2; S.shake = 0.3; crowd.boost = 1;
+  S.flash = 0.6; S.lines = 1.2; S.shake = 0.3; crowd.boost = 1; buzz([30, 30, 30]);
   recHighlight('RUSH', 4, 3.6); announce('Infinity rush!', true);
   popup('∞ RUSH!!', 'big counter'); sfx.big(); sfx.cheer(); $('#rhythm').classList.add('rush'); $('#rhythm .t').textContent = '∞ RUSH!!';
 }
@@ -81,7 +81,7 @@ function landPunch(p) {
   const mult = 1 + S.rhythm;
   if (S.counterT > 0 && E.state !== 'idle') {
     const dmg = Math.round(28 * mult); dmgNum(dmg, 'c', p.side); S.hitKind = 'counter';
-    E.hp -= dmg; S.counters++; S.counterT = 0; S.slowT = 0; S.hitStop = 0.16; S.shake = 0.5; S.flash = 0.7; S.lines = 1;
+    buzz([30, 30, 60]); E.hp -= dmg; S.counters++; S.counterT = 0; S.slowT = 0; S.hitStop = 0.16; S.shake = 0.5; S.flash = 0.7; S.lines = 1;
     E.queue = []; E.state = 'stun'; E.t = 0; E.open = true; EF.gloveMat.emissive.setRGB(0, 0, 0);
     E.snap.set(p.side ? -0.18 : 0.18, 0.06, -0.22); E.hurtT = 0.8; E.wob = 1;
     recHighlight('COUNTER', 3); announce('Counter!', true);
@@ -97,7 +97,7 @@ function landPunch(p) {
   } else if (E.open || E.state === 'stun') {
     // コンボ: ジャブ→ジャブ→フィニッシュ(重い)
     S.hitKind = E.whiff && E.whiff.type === 'mega' ? 'mega' : S.hitKind === 'counter' && E.state === 'stun' ? 'counter' : 'open';
-    const fin = !!p.fin, dmg = Math.round((fin ? 15 : 5) * mult); dmgNum(dmg, fin ? 't' : '', p.side);
+    const fin = !!p.fin, dmg = Math.round((fin ? 15 : 5) * mult); if (fin) buzz(30); dmgNum(dmg, fin ? 't' : '', p.side);
     E.hp -= dmg; S.hitStop = fin ? 0.11 : 0.04; S.shake = fin ? 0.32 : 0.12; E.snap.set((p.side ? -1 : 1) * (fin ? 0.15 : 0.07), fin ? 0.05 : 0.02, fin ? -0.2 : -0.09); E.hurtT = fin ? 0.5 : 0.25; E.wob = fin ? 0.9 : 0.45;
     if (fin) { sfx.big(); S.flash = 0.25; spawnDebris('sweat', at, p.side ? -1 : 1, 10); }
     sfx.hit(); burst(at, 0xffffff, 12); crowd.boost = Math.min(1, crowd.boost + 0.3); spawnDebris('sweat', at, p.side ? -1 : 1, 7);

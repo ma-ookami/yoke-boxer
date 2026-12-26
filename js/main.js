@@ -79,7 +79,7 @@ function frame(now) {
   if (S.hitStop > 0) { S.hitStop -= rdt; S.ts = 0.03; }
   else if (S.slowT > 0) { S.slowT -= rdt; S.ts = lerp(S.ts, 0.2, 1 - Math.exp(-rdt * 30)); }
   else if (S.microT > 0) { S.microT -= rdt; S.ts = 0.4; }
-  else S.ts = lerp(S.ts, 1, 1 - Math.exp(-rdt * 7));
+  else S.ts = lerp(S.ts, S.zone ? 0.82 : 1, 1 - Math.exp(-rdt * 7));
   const dt = rdt * S.ts; clock += dt;
   S.counterT = Math.max(0, S.counterT - rdt); S.punchCD = Math.max(0, S.punchCD - rdt);
   if (S.mode === 'play') S.playT += rdt;

@@ -105,10 +105,11 @@ function drawFx(rdt) {
   fg.setTransform(DPR, 0, 0, DPR, 0, 0); fg.clearRect(0, 0, innerWidth, innerHeight);
   fg.lineCap = fg.lineJoin = 'round';
   drawZone();
+  if (S.zone && S.mode === 'play') zoneGlow();
   // 風切り線: グローブが頭の横をかすめた軌跡に沿って白い線が流れる
   for (let i = swishes.length - 1; i >= 0; i--) {
     const w = swishes[i]; w.life -= rdt; if (w.life <= 0) { swishes.splice(i, 1); continue; }
-    const k = w.life / 0.35, dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy);
+    const k = w.life / 0.35 * (1 + (w.g || 0) * 0.9), dx = w.bx - w.ax, dy = w.by - w.ay, L = Math.hypot(dx, dy);
     fg.save(); fg.shadowColor = 'rgba(0,0,0,.6)'; fg.shadowBlur = 4;
     fg.strokeStyle = w.just ? 'rgba(127,246,255,' + k + ')' : 'rgba(255,255,255,' + k + ')';
     const R0 = Math.min(innerWidth, innerHeight);
@@ -163,3 +164,14 @@ function drawFx(rdt) {
   }
 }
 
+
+// ZONE 中は敵の拳だけ光らせる(3D は色を抜くので 2D で上から光を足す)
+function zoneGlow() {
+  fg.save(); fg.globalCompositeOperation = 'lighter';
+  for (let s = 0; s < 2; s++) {
+    const p = toScreen(EF.gp[s]), r = Math.min(innerWidth, innerHeight) * 0.11 * (1 + Math.sin(clock * 12 + s) * 0.12);
+    const gr = fg.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); gr.addColorStop(0, 'rgba(255,120,90,.85)'); gr.addColorStop(0.45, 'rgba(255,40,60,.4)'); gr.addColorStop(1, 'rgba(255,0,40,0)');
+    fg.fillStyle = gr; fg.beginPath(); fg.arc(p.x, p.y, r, 0, Math.PI * 2); fg.fill();
+  }
+  fg.restore();
+}

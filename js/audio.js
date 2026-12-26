@@ -97,7 +97,7 @@ function bgmNoise(t, dur, freq, type, vol) {
 function bgmTick() {
   if (!AC || S.mode !== 'play') { BGM.next = 0; return; }
   const rush = S.rush > 0, c = S.combo;
-  const bpm = 116 + Math.min(c, 30) * 0.9 + (rush ? 18 : 0), sixteenth = 60 / bpm / 4;
+  const bpm = 116 + Math.min(c, 30) * 0.9 + (rush ? 18 : 0) + (S.zone ? 8 : 0), sixteenth = 60 / bpm / 4;
   if (!BGM.next || BGM.next < AC.currentTime) BGM.next = AC.currentTime + 0.05;
   while (BGM.next < AC.currentTime + 0.12) {
     const t = BGM.next, st = BGM.step % 16;
@@ -106,6 +106,7 @@ function bgmTick() {
     if ((c >= 6 || rush) && (st === 4 || st === 12)) { bgmNoise(t, 0.12, 1800, 'bandpass', 0.5); bgmOsc('triangle', 220, 160, t, 0.06, 0.25); } // スネア
     if ((c >= 10 || rush) && st % 2 === 0) bgmOsc('sawtooth', NOTE(BASS[(st / 2 + (BGM.step >> 4) * 8) % 16]), NOTE(BASS[(st / 2 + (BGM.step >> 4) * 8) % 16]), t, sixteenth * 1.8, 0.28, 700); // ベース
     if (c >= 18 || rush) bgmOsc('square', NOTE(ARP[st] + (rush ? 12 : 0)), NOTE(ARP[st] + (rush ? 12 : 0)), t, sixteenth * 0.9, 0.07, 3200); // アルペジオ
+    if (S.zone && st % 4 === 0) bgmOsc('triangle', NOTE(ARP[st] + 24), NOTE(ARP[st] + 24), t, sixteenth * 3.5, 0.06, 7000); // ZONE のきらきら
     BGM.next += sixteenth; BGM.step++;
   }
 }
